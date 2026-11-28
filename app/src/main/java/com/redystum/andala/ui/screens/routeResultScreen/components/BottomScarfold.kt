@@ -60,6 +60,7 @@ import com.redystum.andala.data.remote.RouteOption
 import com.redystum.andala.data.remote.StepDto
 import com.redystum.andala.data.remote.TransitDetailsDto
 import com.redystum.andala.data.remote.TransitLineDto
+import com.redystum.andala.ui.components.MapLegInfo
 import com.redystum.andala.ui.screens.exploreScreen.components.MapComponent
 import com.redystum.andala.ui.theme.AndaLaTheme
 import com.redystum.andala.ui.theme.tripRouteColor
@@ -87,6 +88,22 @@ fun ResultMapScreen(
         options.getOrNull(selectedRouteByLeg[legIndex] ?: 0)
     }
     val totalMinutes = selectedOptions.sumOf { it.durationMinutes ?: 0 }
+
+    val legInfos = routesByLeg.map { (legIndex, options) ->
+        val (originName, destinationName) = routeEndpointNames(
+            legIndex = legIndex,
+            pousadas = pousadas,
+            startLocation = viewModel.selectedLocation
+        )
+        val option = options.getOrNull(selectedRouteByLeg[legIndex] ?: 0)
+            ?: options.first()
+        buildMapLegInfo(
+            option = option,
+            originName = originName,
+            destinationName = destinationName,
+            color = tripRouteColor(legIndex)
+        )
+    }
 
     BottomSheetScaffold(
         scaffoldState = scaffoldState,
@@ -269,7 +286,8 @@ fun ResultMapScreen(
                 },
                 routeColors = routesByLeg.keys.map { legIndex ->
                     tripRouteColor(legIndex)
-                }
+                },
+                legInfos = legInfos
             )
         }
     }
@@ -924,8 +942,7 @@ internal fun routeEndpointNames(
     legIndex: Int,
     pousadas: List<Pousada>,
     startLocation: String?
-): Pair<String, String> {
-    val origin = when {
+): Pair<String, String> {    val origin = when {
         legIndex == 0 -> startLocation ?: "Origem"
         legIndex - 1 in pousadas.indices -> pousadas[legIndex - 1].name
         else -> "Origem"
@@ -935,6 +952,44 @@ internal fun routeEndpointNames(
         else -> startLocation ?: "Destino"
     }
     return origin to destination
+}
+
+/**
+ * Compact description of one trip, used by the map popup when a route line is
+ * tapped: transport, operator, departure/arrival and duration.
+ */
+internal fun buildMapLegInfo(
+    option: RouteOption,
+    originName: String,
+    destinationName: String,
+    color: Color
+): MapLegInfo {
+    val steps = option.route.legs.flatMap { it.steps }
+    val transitDetails = steps.mapNotNull { it.transitDetails }
+    val firstTransit = transitDetails.firstOrNull()
+    val lastTransit = transitDetails.lastOrNull()
+
+    val departureTime = formatIsoTime(firstTransit?.stopDetails?.departureTime)
+        ?: firstTransit?.localizedValues?.departureTime?.time?.text
+    val arrivalTime = formatIsoTime(lastTransit?.stopDetails?.arrivalTime)
+        ?: lastTransit?.localizedValues?.arrivalTime?.time?.text
+
+    val operator = transitDetails
+        .mapNotNull { it.transitLine }
+        .flatMap { it.agencies }
+        .mapNotNull { it.name?.takeIf { name -> name.isNotBlank() } }
+        .distinct()
+        .joinToString(" / ")
+
+    return MapLegInfo(
+        title = "$originName → $destinationName",
+        transport = transportTypeLabel(transitDetails),
+        operator = operator.takeIf { it.isNotBlank() },
+        departureTime = departureTime,
+        arrivalTime = arrivalTime,
+        durationMinutes = option.durationMinutes,
+        color = color
+    )
 }
 
 private fun vehicleIcon(transitDetails: List<TransitDetailsDto>): ImageVector {

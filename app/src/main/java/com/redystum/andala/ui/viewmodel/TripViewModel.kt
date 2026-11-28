@@ -128,6 +128,10 @@ class TripViewModel : ViewModel() {
     }
 
     fun convertPousadaToNights() {
+        if (_selectedPousadas.isEmpty()) {
+            _pousadaNights.clear()
+            return
+        }
         val nights: Int = maxNights / _selectedPousadas.size
         _pousadaNights.clear()
         _selectedPousadas.forEachIndexed { index, pousada ->

@@ -44,6 +44,7 @@ import com.redystum.andala.data.SavedTripStop
 import com.redystum.andala.ui.components.MapBackButton
 import com.redystum.andala.ui.screens.exploreScreen.components.MapComponent
 import com.redystum.andala.ui.screens.routeResultScreen.components.RouteOptionCard
+import com.redystum.andala.ui.screens.routeResultScreen.components.buildMapLegInfo
 import com.redystum.andala.ui.screens.routeResultScreen.components.formatDuration
 import com.redystum.andala.ui.screens.routeResultScreen.components.routeEndpointNames
 import com.redystum.andala.ui.theme.tripRouteColor
@@ -78,6 +79,20 @@ fun SavedTripScreen(
 
     val pousadas = details?.stops?.map { it.pousada }.orEmpty()
     val routes = details?.routes.orEmpty()
+
+    val legInfos = routes.map { route ->
+        val (originName, destinationName) = routeEndpointNames(
+            legIndex = route.legIndex,
+            pousadas = pousadas,
+            startLocation = details?.originName
+        )
+        buildMapLegInfo(
+            option = route,
+            originName = originName,
+            destinationName = destinationName,
+            color = tripRouteColor(route.legIndex)
+        )
+    }
 
     BottomSheetScaffold(
         scaffoldState = scaffoldState,
@@ -137,7 +152,8 @@ fun SavedTripScreen(
                 selectedPousadas = pousadas,
                 onPousadaSelected = {},
                 routePaths = routes.map { it.path },
-                routeColors = routes.map { tripRouteColor(it.legIndex) }
+                routeColors = routes.map { tripRouteColor(it.legIndex) },
+                legInfos = legInfos
             )
             MapBackButton(
                 onClick = onBack,
