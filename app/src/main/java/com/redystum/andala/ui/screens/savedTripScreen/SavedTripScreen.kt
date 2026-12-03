@@ -1,6 +1,7 @@
 package com.redystum.andala.ui.screens.savedTripScreen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,7 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
@@ -33,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +52,7 @@ import com.redystum.andala.ui.screens.routeResultScreen.components.formatDuratio
 import com.redystum.andala.ui.screens.routeResultScreen.components.routeEndpointNames
 import com.redystum.andala.ui.theme.tripRouteColor
 import com.redystum.andala.ui.viewmodel.SavedTripsViewModel
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -62,11 +66,33 @@ fun SavedTripScreen(
     onBack: () -> Unit,
     onNewTrip: () -> Unit
 ) {
-    val scaffoldState = rememberBottomSheetScaffoldState(
-        bottomSheetState = rememberStandardBottomSheetState(
-            initialValue = SheetValue.PartiallyExpanded
-        )
+    // Peek height of the "partially expanded" anchor. It starts at the usual
+    // 400dp and shrinks to a small bar when the user drags the sheet down.
+    val collapsedState = remember { mutableStateOf(false) }
+    val peekHeight = if (collapsedState.value) 64.dp else 400.dp
+
+    val confirmValueChange = remember {
+        { target: SheetValue ->
+            if (target == SheetValue.Hidden) {
+                // Never let the sheet disappear off-screen: collapse it so only
+                // a small strip stays visible.
+                collapsedState.value = true
+                false
+            } else {
+                true
+            }
+        }
+    }
+
+    val bottomSheetState = rememberStandardBottomSheetState(
+        initialValue = SheetValue.PartiallyExpanded,
+        confirmValueChange = confirmValueChange,
+        skipHiddenState = false
     )
+    val scaffoldState = rememberBottomSheetScaffoldState(
+        bottomSheetState = bottomSheetState
+    )
+    val scope = rememberCoroutineScope()
 
     var details by remember(savedTripId) { mutableStateOf<SavedTripDetails?>(null) }
     var isLoading by remember(savedTripId) { mutableStateOf(true) }
@@ -75,6 +101,14 @@ fun SavedTripScreen(
         isLoading = true
         details = viewModel.getTrip(savedTripId)
         isLoading = false
+    }
+
+    // Once fully expanded, restore the default peek so dragging down stops at
+    // the usual partially-expanded height before collapsing any further.
+    LaunchedEffect(bottomSheetState.currentValue) {
+        if (bottomSheetState.currentValue == SheetValue.Expanded) {
+            collapsedState.value = false
+        }
     }
 
     val pousadas = details?.stops?.map { it.pousada }.orEmpty()
@@ -101,7 +135,20 @@ fun SavedTripScreen(
         sheetShadowElevation = 8.dp,
         sheetTonalElevation = 0.dp,
         sheetShape = MaterialTheme.shapes.large,
-        sheetPeekHeight = 400.dp,
+        sheetPeekHeight = peekHeight,
+        sheetDragHandle = {
+            BottomSheetDefaults.DragHandle(
+                modifier = Modifier.clickable {
+                    scope.launch {
+                        if (bottomSheetState.currentValue == SheetValue.Expanded) {
+                            bottomSheetState.partialExpand()
+                        } else {
+                            bottomSheetState.expand()
+                        }
+                    }
+                }
+            )
+        },
         sheetContent = {
             val trip = details
             when {
