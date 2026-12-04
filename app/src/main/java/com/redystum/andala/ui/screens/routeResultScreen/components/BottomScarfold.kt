@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DirectionsBoat
 import androidx.compose.material.icons.filled.DirectionsSubway
 import androidx.compose.material.icons.filled.Train
+import androidx.compose.material.icons.outlined.Swipe
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.BottomSheetScaffoldState
 import androidx.compose.material3.Button
@@ -61,6 +62,7 @@ import com.redystum.andala.data.remote.RouteOption
 import com.redystum.andala.data.remote.StepDto
 import com.redystum.andala.data.remote.TransitDetailsDto
 import com.redystum.andala.data.remote.TransitLineDto
+import com.redystum.andala.ui.components.InfoTip
 import com.redystum.andala.ui.components.MapLegInfo
 import com.redystum.andala.ui.screens.exploreScreen.components.MapComponent
 import com.redystum.andala.ui.theme.AndaLaTheme
@@ -162,6 +164,14 @@ fun ResultMapScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
                 )
+
+                if (routesByLeg.values.any { it.size > 1 }) {
+                    InfoTip(
+                        text = "Deslize os cartões para os lados para ver outras opções.",
+                        icon = Icons.Outlined.Swipe,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+                }
 
                 if (routesByLeg.isEmpty()) {
                     Box(
