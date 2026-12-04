@@ -140,14 +140,7 @@ fun AppNavigation(innerPadding: PaddingValues) {
                 innerPadding = innerPadding,
                 savedTripId = tripId,
                 viewModel = savedTripsViewModel,
-                onBack = { navController.popBackStack() },
-                onNewTrip = {
-                    tripViewModel.resetTrip()
-                    navController.navigate(Screen.Explore) {
-                        popUpTo(Screen.SavedTrips)
-                        launchSingleTop = true
-                    }
-                }
+                onBack = { navController.popBackStack() }
             )
         }
     }

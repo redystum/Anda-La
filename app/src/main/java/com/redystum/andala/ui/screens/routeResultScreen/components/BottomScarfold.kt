@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -119,6 +120,9 @@ fun ResultMapScreen(
                     .fillMaxWidth()
                     .fillMaxHeight()
                     .padding(horizontal = 16.dp)
+                    // Keep the "Guardar rota" button above the system navigation
+                    // bar on devices using the 3-button navigation.
+                    .navigationBarsPadding()
                     .padding(bottom = 16.dp)
             ) {
                 Row(
@@ -237,7 +241,7 @@ fun ResultMapScreen(
                                     text = if (isConfirmingRoute) {
                                         "A guardar..."
                                     } else {
-                                        "Confirmar Rota"
+                                        "Guardar rota"
                                     },
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold

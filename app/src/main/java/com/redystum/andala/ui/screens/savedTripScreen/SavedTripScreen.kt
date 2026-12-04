@@ -12,17 +12,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -63,8 +61,7 @@ fun SavedTripScreen(
     innerPadding: PaddingValues,
     savedTripId: Long,
     viewModel: SavedTripsViewModel,
-    onBack: () -> Unit,
-    onNewTrip: () -> Unit
+    onBack: () -> Unit
 ) {
     // Peek height of the "partially expanded" anchor. It starts at the usual
     // 400dp and shrinks to a small bar when the user drags the sheet down.
@@ -180,8 +177,7 @@ fun SavedTripScreen(
 
                 else -> {
                     SavedTripSheet(
-                        trip = trip,
-                        onNewTrip = onNewTrip
+                        trip = trip
                     )
                 }
             }
@@ -215,14 +211,15 @@ fun SavedTripScreen(
 
 @Composable
 private fun SavedTripSheet(
-    trip: SavedTripDetails,
-    onNewTrip: () -> Unit
+    trip: SavedTripDetails
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight()
             .padding(horizontal = 16.dp)
+            // Keep the content above the system navigation bar (3-button nav).
+            .navigationBarsPadding()
             .padding(bottom = 16.dp)
     ) {
         Text(
@@ -300,25 +297,7 @@ private fun SavedTripSheet(
             }
 
             item {
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = onNewTrip,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Text(
-                        text = "Planear nova viagem",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }
