@@ -1,5 +1,7 @@
 package com.redystum.andala.ui.navigation
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +29,7 @@ import com.redystum.andala.ui.screens.savedTripsScreen.SavedTripsScreen
 import com.redystum.andala.ui.viewmodel.SavedTripsViewModel
 import com.redystum.andala.ui.viewmodel.TripViewModel
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun AppNavigation(innerPadding: PaddingValues) {
     val tripViewModel: TripViewModel = viewModel()
@@ -97,8 +100,17 @@ fun AppNavigation(innerPadding: PaddingValues) {
                 savedTripsViewModel = savedTripsViewModel,
                 onBack = { navController.popBackStack() },
                 onTripSaved = { tripId ->
-                    navController.navigate(Screen.SavedTripDetail(tripId)) {
-                        popUpTo(Screen.Explore)
+                    if (hasSavedTrip == true) {
+
+                        navController.navigate(Screen.SavedTripDetail(tripId)) {
+                            popUpTo(Screen.SavedTrips)
+                            launchSingleTop = true
+                        }
+                    } else {
+                        navController.navigate(Screen.SavedTrips) {
+                            popUpTo(Screen.Explore) { inclusive = true }
+                        }
+                        navController.navigate(Screen.SavedTripDetail(tripId))
                     }
                 }
             )
