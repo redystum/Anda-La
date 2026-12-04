@@ -1,7 +1,10 @@
 package com.redystum.andala.ui.screens.planTripScreen
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -174,6 +177,19 @@ fun PlanTripScreen(
                         val stopId = stop.pousada.id
                         val isDragged = draggedId == stopId
 
+                        // Lift and tilt the card while it is being dragged so it
+                        // clearly reads as "picked up".
+                        val dragTilt by animateFloatAsState(
+                            targetValue = if (isDragged) 3f else 0f,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "dragTilt"
+                        )
+                        val dragScale by animateFloatAsState(
+                            targetValue = if (isDragged) 1.03f else 1f,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "dragScale"
+                        )
+
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -183,8 +199,88 @@ fun PlanTripScreen(
                                 .zIndex(if (isDragged) 1f else 0f)
                                 .graphicsLayer {
                                     translationY = if (isDragged) dragOffset else 0f
-                                    shadowElevation = if (isDragged) 12f else 0f
-                                },
+                                    rotationZ = dragTilt
+                                    scaleX = dragScale
+                                    scaleY = dragScale
+                                    shadowElevation = if (isDragged) 18f else 0f
+                                    shape = RoundedCornerShape(16.dp)
+                                    clip = false
+                                }
+                                // Long-press anywhere on the card to start reordering.
+                                .then(
+                                    if (pousadaNights.size > 1) {
+                                        Modifier.pointerInput(stopId) {
+                                            detectDragGesturesAfterLongPress(
+                                                onDragStart = {
+                                                    draggedId = stopId
+                                                    dragOffset = 0f
+                                                },
+                                                onDragEnd = {
+                                                    draggedId = null
+                                                    dragOffset = 0f
+                                                },
+                                                onDragCancel = {
+                                                    draggedId = null
+                                                    dragOffset = 0f
+                                                },
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    dragOffset += dragAmount.y
+
+                                                    val list = viewModel.pousadaNights
+                                                    val currentIndex =
+                                                        list.indexOfFirst { it.pousada.id == stopId }
+                                                    if (currentIndex == -1) return@detectDragGesturesAfterLongPress
+
+                                                    val currentCenter =
+                                                        cardCenters[stopId]
+                                                            ?: return@detectDragGesturesAfterLongPress
+                                                    val draggedCenter =
+                                                        currentCenter + dragOffset
+
+                                                    val targetIndex = when {
+                                                        dragOffset > 0 && currentIndex < list.lastIndex -> {
+                                                            val next = currentIndex + 1
+                                                            val nextCenter =
+                                                                cardCenters[list[next].pousada.id]
+                                                            if (nextCenter != null && draggedCenter > nextCenter) next else null
+                                                        }
+
+                                                        dragOffset < 0 && currentIndex > 0 -> {
+                                                            val prev = currentIndex - 1
+                                                            val prevCenter =
+                                                                cardCenters[list[prev].pousada.id]
+                                                            if (prevCenter != null && draggedCenter < prevCenter) prev else null
+                                                        }
+
+                                                        else -> null
+                                                    }
+
+                                                    if (targetIndex != null) {
+                                                        val targetId =
+                                                            list[targetIndex].pousada.id
+                                                        val targetCenter =
+                                                            cardCenters[targetId]
+                                                                ?: return@detectDragGesturesAfterLongPress
+
+                                                        dragOffset -= targetCenter - currentCenter
+
+                                                        cardCenters[stopId] = targetCenter
+                                                        cardCenters[targetId] =
+                                                            currentCenter
+
+                                                        viewModel.reorderPousada(
+                                                            currentIndex,
+                                                            targetIndex
+                                                        )
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    } else {
+                                        Modifier
+                                    }
+                                ),
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surface
@@ -209,76 +305,7 @@ fun PlanTripScreen(
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
                                                 alpha = 0.6f
                                             ),
-                                            modifier = Modifier
-                                                .size(32.dp)
-                                                .pointerInput(stopId) {
-                                                    detectDragGestures(
-                                                        onDragStart = {
-                                                            draggedId = stopId
-                                                            dragOffset = 0f
-                                                        },
-                                                        onDragEnd = {
-                                                            draggedId = null
-                                                            dragOffset = 0f
-                                                        },
-                                                        onDragCancel = {
-                                                            draggedId = null
-                                                            dragOffset = 0f
-                                                        },
-                                                        onDrag = { change, dragAmount ->
-                                                            change.consume()
-                                                            dragOffset += dragAmount.y
-
-                                                            val list = viewModel.pousadaNights
-                                                            val currentIndex =
-                                                                list.indexOfFirst { it.pousada.id == stopId }
-                                                            if (currentIndex == -1) return@detectDragGestures
-
-                                                            val currentCenter =
-                                                                cardCenters[stopId]
-                                                                    ?: return@detectDragGestures
-                                                            val draggedCenter =
-                                                                currentCenter + dragOffset
-
-                                                            val targetIndex = when {
-                                                                dragOffset > 0 && currentIndex < list.lastIndex -> {
-                                                                    val next = currentIndex + 1
-                                                                    val nextCenter =
-                                                                        cardCenters[list[next].pousada.id]
-                                                                    if (nextCenter != null && draggedCenter > nextCenter) next else null
-                                                                }
-
-                                                                dragOffset < 0 && currentIndex > 0 -> {
-                                                                    val prev = currentIndex - 1
-                                                                    val prevCenter =
-                                                                        cardCenters[list[prev].pousada.id]
-                                                                    if (prevCenter != null && draggedCenter < prevCenter) prev else null
-                                                                }
-
-                                                                else -> null
-                                                            }
-
-                                                            if (targetIndex != null) {
-                                                                val targetId =
-                                                                    list[targetIndex].pousada.id
-                                                                val targetCenter =
-                                                                    cardCenters[targetId]
-                                                                        ?: return@detectDragGestures
-
-                                                                dragOffset -= targetCenter - currentCenter
-
-                                                                cardCenters[stopId] = targetCenter
-                                                                cardCenters[targetId] =
-                                                                    currentCenter
-
-                                                                viewModel.reorderPousada(
-                                                                    currentIndex,
-                                                                    targetIndex
-                                                                )
-                                                            }
-                                                        }
-                                                    )
-                                                }
+                                            modifier = Modifier.size(32.dp)
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))

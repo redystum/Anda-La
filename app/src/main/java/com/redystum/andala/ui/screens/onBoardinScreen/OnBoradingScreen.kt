@@ -61,7 +61,7 @@ fun OnboardingScreen(
             ) {
                 if (!isLastPage) {
                     TextButton(onClick = onFinish) {
-                        Text("Skip")
+                        Text("Saltar")
                     }
                 }
             }
@@ -104,7 +104,7 @@ fun OnboardingScreen(
                         }
                     }
                 ) {
-                    Text(if (isLastPage) "Get Started" else "Next")
+                    Text(if (isLastPage) "Começar" else "Seguinte")
                 }
             }
         }

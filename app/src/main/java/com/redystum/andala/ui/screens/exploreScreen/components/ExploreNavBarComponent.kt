@@ -83,7 +83,7 @@ fun ExploreNavBar(
                 ) {
                     Icon(
                         painter = logoPainter,
-                        contentDescription = "App Logo",
+                        contentDescription = "Logótipo da aplicação",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(36.dp)
                     )
@@ -126,7 +126,7 @@ fun ExploreNavBar(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Clear,
-                            contentDescription = "Clear Search",
+                            contentDescription = "Limpar pesquisa",
                             modifier = Modifier.size(18.dp)
                         )
                     }

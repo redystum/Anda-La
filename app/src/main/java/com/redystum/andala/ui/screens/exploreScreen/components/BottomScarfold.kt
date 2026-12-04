@@ -140,7 +140,7 @@ fun PousadaMapScreen(
                             )
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowRightAlt,
-                                contentDescription = "Arrow Forward",
+                                contentDescription = "Avançar",
                                 modifier = Modifier.padding(start = 8.dp)
                             )
 

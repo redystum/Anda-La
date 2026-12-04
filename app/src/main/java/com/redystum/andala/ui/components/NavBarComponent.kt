@@ -36,7 +36,7 @@ fun NavBar(
             IconButton(onClick = { onBackNavigation() }) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back"
+                    contentDescription = "Voltar"
                 )
             }
         },
