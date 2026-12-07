@@ -3,7 +3,7 @@
 
 # Anda Lá
 
-**Planeador de viagens ferroviárias entre Pousadas de Juventude portuguesas, no âmbito do programa Voucher ANDA.**
+**Planeie as suas viagens ferroviárias entre Pousadas de Juventude para desfrutar do Voucher ANDA.**
 
   <p>
     <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
@@ -78,17 +78,16 @@ A aplicação centraliza todo o processo de planeamento num único local, desde 
 
 ### 1. Configuração da API Key
 
-Na raiz do projeto, cria um ficheiro `.env`, utilizando o `.env.example` como referência, caso esteja disponível.
+Adiciona a tua chave da Google Cloud ao ficheiro `local.properties` na raiz do projeto:
 
-Adiciona a tua chave da Google Cloud:
-
-```env
-GG_ROUTES_API=SUA_CHAVE_API_GOOGLE_MAPS
+```properties
+sdk.dir=/caminho/para/o/Android/Sdk
+MAPS_API_KEY=SUA_CHAVE_API_GOOGLE_MAPS
 ```
 
-O `secrets-gradle-plugin` disponibiliza automaticamente esta variável através de `BuildConfig.MAPS_API_KEY` durante a compilação.
+O `secrets-gradle-plugin` lê o valor `MAPS_API_KEY` do `local.properties` e disponibiliza-o automaticamente através de `BuildConfig.MAPS_API_KEY` durante a compilação.
 
-> **Nota:** É necessária uma chave válida da Google Cloud Console, com as APIs correspondentes ativadas e as restrições de utilização devidamente configuradas. Não partilhes a tua chave nem a incluas em commits públicos.
+> **Nota:** É necessária uma chave válida da Google Cloud Console, com as APIs correspondentes ativadas (Routes API e Places API) e as restrições de utilização devidamente configuradas. O `local.properties` está no `.gitignore`, não partilhes a tua chave nem a incluas em commits públicos.
 
 ### 2. Compilação e Execução
 
@@ -110,36 +109,6 @@ O `secrets-gradle-plugin` disponibiliza automaticamente esta variável através 
 # Gerar APK de Release (não assinado)
 ./gradlew assembleRelease
 ```
-
----
-
-## 🏗️ Arquitetura e Detalhes Técnicos
-
-### Catálogo de Pousadas
-
-- O catálogo inclui 42 Pousadas de Juventude, com identificadores internos e de reserva, moradas, coordenadas geográficas (`lat`/`lng`) e URLs das fotografias oficiais.
-- Os dados são incluídos diretamente na aplicação, tendo sido originalmente recolhidos através do script `get_pousadas.py`, a partir do portal oficial das Pousadas de Juventude (`pousadasjuventude.e-gds.com`).
-- Esta abordagem permite disponibilizar o catálogo imediatamente, sem necessidade de pedidos externos para carregar os dados das pousadas.
-- **Pousadas excluídas:** Braga, Melgaço, Serra da Estrela, Setúbal, Viseu e Arrifana.
-
-### Cálculo de Rotas
-
-- Integração com o endpoint `computeRoutes` da Google Routes API, utilizando o modo de transporte ferroviário (`TRANSIT` / `TRAIN`).
-- As pesquisas são atualmente efetuadas para o dia seguinte, com partida às `07:00`.
-- Os resultados são desduplicados através de uma assinatura do trajeto (linha e paragens) e ordenados pela duração total da viagem.
-- O `TripViewModel` mantém uma cache em memória, indexada pela estação de origem e sequência de pousadas, para evitar pedidos redundantes à API.
-
-### Persistência de Dados
-
-A aplicação utiliza Room para armazenar localmente os itinerários e os respetivos percursos, através de três tabelas principais:
-
-| Tabela | Descrição |
-| :--- | :--- |
-| `saved_trips` | Metadados da viagem, incluindo estação de origem, número total de noites, duração e *timestamp*. |
-| `saved_trip_stops` | Paragens do itinerário, respetiva ordem e número de noites em cada pousada. |
-| `saved_trip_routes` | Trajetos ferroviários selecionados para cada percurso, armazenados em formato JSON. |
-
----
 
 ## 📄 Licença e Créditos
 
