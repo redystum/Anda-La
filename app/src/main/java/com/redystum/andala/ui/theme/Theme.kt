@@ -53,8 +53,9 @@ private val DarkColorScheme = darkColorScheme(
 @Composable
 fun AndaLaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    // Keep the app's pink identity on every device. Dynamic color would let
+    // Android 12+ replace our palette with the system wallpaper colors.
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
