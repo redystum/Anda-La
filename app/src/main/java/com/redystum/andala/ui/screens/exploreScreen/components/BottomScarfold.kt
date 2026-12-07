@@ -132,7 +132,7 @@ fun PousadaMapScreen(
                             )
                         ) {
                             Text(
-                                text = "Ver rotas",
+                                text = "Planear a viagem",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White

@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
                             ),
                             OnboardingPage(
                                 "Selecione as pousadas",
-                                "Selecione as pousada que seja ficar para planear a sua rota.",
+                                "Clique em selecionar para definir as pousada que deseja planear a sua rota.",
                                 null,
                                 null,
                                 null,
@@ -71,15 +71,15 @@ class MainActivity : ComponentActivity() {
                             ),
                             OnboardingPage(
                                 "Organize a viagem",
-                                "Escolha o local de partida e a ordem das pousadas",
+                                "Escolha o local de partida e a ordem das pousadas.",
                                 null,
                                 null,
                                 null,
                                 R.raw.step_3
                             ),
                             OnboardingPage(
-                                "Veja os itinerarios possíveis",
-                                "Veja os itinerários possíveis com base nas pousadas selecionadas.",
+                                "Veja os itinerários possíveis",
+                                "Com base nas pousadas selecionadas calculamos o melhor itinerário para si!",
                                 null,
                                 null,
                                 null,
@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
                             ),
                             OnboardingPage(
                                 "Veja as suas viagens guardadas",
-                                "Veja as suas viagens guardadas e veja os seus detalhes",
+                                "Veja os detalhes das viagens que planeou anteriormente",
                                 null,
                                 null,
                                 null,
