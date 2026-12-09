@@ -1,6 +1,7 @@
 package com.redystum.andala
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -33,6 +34,8 @@ class MainActivity : ComponentActivity() {
     @RequiresApi(Build.VERSION_CODES.P)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Keep the app in portrait even if the device has auto-rotate enabled.
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         enableEdgeToEdge()
 
         Configuration.getInstance().load(
@@ -63,7 +66,7 @@ class MainActivity : ComponentActivity() {
                             ),
                             OnboardingPage(
                                 "Selecione as pousadas",
-                                "Clique em selecionar para definir as pousada que deseja planear a sua rota.",
+                                "Clique em selecionar para definir as pousada que deseja para planear a sua rota.",
                                 null,
                                 null,
                                 null,
