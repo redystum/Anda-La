@@ -1,7 +1,11 @@
 package com.redystum.andala.ui.screens.exploreScreen.components
 
+import android.graphics.Canvas
 import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Point
+import android.graphics.PointF
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -52,8 +56,11 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Overlay
 import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.infowindow.InfoWindow
+import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.math.sqrt
 
 @Composable
@@ -180,7 +187,7 @@ fun MapComponent(
                 }
 
 
-                mapView.overlays.removeAll { it is Polyline }
+                mapView.overlays.removeAll { it is Polyline || it is RouteArrowsOverlay }
 
                 val mapDensity = mapView.context.resources.displayMetrics.density
                 val casingWidth = 8f * mapDensity
@@ -226,6 +233,24 @@ fun MapComponent(
                             }
                         )
                     }
+                }
+
+                // Direction chevrons drawn on top of the lines, so the travel
+                // direction is clear without following the route in the list.
+                val arrowPaths = paths.mapIndexedNotNull { index, path ->
+                    if (path.size > 1) {
+                        path to (routeColors.getOrNull(index)?.toArgb() ?: defaultRouteColor)
+                    } else {
+                        null
+                    }
+                }
+                if (arrowPaths.isNotEmpty()) {
+                    mapView.overlays.add(
+                        RouteArrowsOverlay(
+                            routes = arrowPaths,
+                            density = mapDensity
+                        )
+                    )
                 }
 
                 // Keep every selected trip in view, and refit only when a route changes.
@@ -283,6 +308,109 @@ fun MapComponent(
                     .padding(top = 8.dp, start = 76.dp, end = 16.dp)
             )
         }
+    }
+}
+
+/**
+ * Draws small chevrons along every route so the direction of travel is obvious.
+ *
+ * Arrows are placed at a fixed on-screen spacing and follow the line angle, so
+ * they look consistent at any zoom level. A light halo keeps them readable over
+ * map labels and roads.
+ */
+private class RouteArrowsOverlay(
+    private val routes: List<Pair<List<LatLngDto>, Int>>,
+    private val density: Float
+) : Overlay() {
+
+    private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = android.graphics.Color.argb(230, 255, 255, 255)
+    }
+    private val arrowPath = Path()
+    private val projected = Point()
+
+    override fun draw(canvas: Canvas, mapView: MapView, shadow: Boolean) {
+        if (shadow) return
+        val projection = mapView.projection ?: return
+
+        val spacing = 80f * density
+        val length = 9f * density
+        val halfWidth = 6f * density
+
+        routes.forEach { (path, color) ->
+            if (path.size < 2) return@forEach
+
+            val points = ArrayList<PointF>(path.size)
+            for (point in path) {
+                projection.toPixels(GeoPoint(point.latitude, point.longitude), projected)
+                points.add(PointF(projected.x.toFloat(), projected.y.toFloat()))
+            }
+
+            var travelled = 0f
+            var nextArrowAt = spacing / 2f
+
+            for (i in 1 until points.size) {
+                val start = points[i - 1]
+                val end = points[i]
+                val dx = end.x - start.x
+                val dy = end.y - start.y
+                val segmentLength = hypot(dx, dy)
+                if (segmentLength < 1f) continue
+
+                while (nextArrowAt <= travelled + segmentLength) {
+                    val t = (nextArrowAt - travelled) / segmentLength
+                    drawArrow(
+                        canvas,
+                        start.x + dx * t,
+                        start.y + dy * t,
+                        atan2(dy, dx),
+                        length,
+                        halfWidth,
+                        color
+                    )
+                    nextArrowAt += spacing
+                }
+
+                travelled += segmentLength
+            }
+        }
+    }
+
+    private fun drawArrow(
+        canvas: Canvas,
+        x: Float,
+        y: Float,
+        angle: Float,
+        length: Float,
+        halfWidth: Float,
+        color: Int
+    ) {
+        canvas.save()
+        canvas.translate(x, y)
+        canvas.rotate(Math.toDegrees(angle.toDouble()).toFloat())
+
+        buildArrow(length * 1.45f, halfWidth * 1.45f)
+        canvas.drawPath(arrowPath, haloPaint)
+
+        buildArrow(length, halfWidth)
+        arrowPaint.color = color
+        canvas.drawPath(arrowPath, arrowPaint)
+
+        canvas.restore()
+    }
+
+    /** Chevron pointing towards +x, with a notch at the back. */
+    private fun buildArrow(length: Float, halfWidth: Float) {
+        arrowPath.reset()
+        arrowPath.moveTo(length, 0f)
+        arrowPath.lineTo(-length, -halfWidth)
+        arrowPath.lineTo(-length * 0.4f, 0f)
+        arrowPath.lineTo(-length, halfWidth)
+        arrowPath.close()
     }
 }
 
